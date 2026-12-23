@@ -68,9 +68,9 @@ reference in your agent's working directory.
 
 ## Setup
 
-Every command needs a device host and its developer password (the same ones you use to open
-`http://<device-ip>` in a browser and log in to the developer web installer). Provide them in
-whichever way's convenient:
+Commands that talk to a device need its host and developer password (the same ones you use to open
+`http://<device-ip>` in a browser and log in to the developer web installer). Only `rokubot doctor`
+runs without the password. Provide them in whichever way's convenient:
 
 - Flags: `--host 192.168.1.50 --password abcd`
 - Environment variables: `ROKU_HOST`, `ROKU_PASSWORD`
@@ -88,7 +88,7 @@ If your device doesn't use the standard Roku ports (e.g. a simulator), override 
 | `--console-port` | `ROKU_CONSOLE_PORT` | `consolePort` | 8085 | `console`, `debugger-state`, `interactive` |
 | `--devcmd-port` | `ROKU_DEVCMD_PORT` | `devcmdPort` | 8080 | `devcmd` |
 
-Run `rokubot doctor` to check the setup. See [Checking the device](#checking-the-device).
+Run `rokubot doctor` to check the setup, including all four ports. See [Checking the device](#checking-the-device).
 
 ## Commands
 
@@ -178,6 +178,9 @@ If the screen stops changing, that's ambiguous - nothing may be happening, or th
 crashed into a BrightScript Micro Debugger prompt and is frozen showing its last frame forever.
 Run `rokubot debugger-state` to tell the two apart without a manual detour through `console`.
 
+If commands fail instead, run `rokubot doctor`: it checks the device's settings, ports and password,
+and says how to fix what's wrong.
+
 For this loop, invoke the installed CLI file directly rather than through `npx` (see [Fast
 invocation for tight loops](#fast-invocation-for-tight-loops)). If you want smaller screenshot
 files for the agent to transmit/process, `--scale 0.5` gives you that - but it makes the `rokubot
@@ -210,6 +213,19 @@ const config = resolveConfig({ host: '192.168.1.50', password: 'abcd' });
 const ecp = new EcpClient({ host: config.host, port: config.ecpPort });
 console.log(await ecp.getActiveApp());
 ```
+
+`runDoctor` returns the same report as `rokubot doctor --json`. `resolveHostConfig` is
+`resolveConfig` without the password requirement:
+
+```ts
+import { resolveHostConfig, runDoctor } from 'rokubot';
+
+const report = await runDoctor(resolveHostConfig({ host: '192.168.1.50' }));
+console.log(report.checks.filter((check) => check.status === 'fail'));
+```
+
+`EcpClient` queries throw an `EcpQueryError` when the device answers but refuses or reports a
+failure, with the HTTP `statusCode` if there was one. Timeouts and connection errors are plain errors.
 
 ## Checking the device
 
@@ -319,6 +335,10 @@ summary per step. Without `--duration` it stops `--delay` seconds after the last
 when there's no key script. `--json` and `--csv` print one line per sample as it arrives, for
 scripts. The queries for each sample run in parallel and the time they took is shown.
 
+When queries fail, the table counts them and prints how to fix the cause once, if the device's
+settings or OS version explain it. `--json` samples have the failures in `errors` and the fix in
+`advice`; in CSV both are in the `errors` column.
+
 The device measures CPU over a window (`--cpu-window`, 1 second by default) before `query/chanperf`
 answers, so that's how long a sample's queries take, and samples can't be closer together than
 that. The other queries answer in around 10 ms on a Roku Ultra, so polling barely loads the device.
@@ -331,7 +351,7 @@ Memory is in decimal megabytes, the same as texture memory.
 
 ## Known limitations
 
-- Depends on `roku-deploy` **v4**, currently a pre-release (`4.0.0-alpha.2`). Its API may still
+- Depends on `roku-deploy` **v4**, currently a pre-release (`4.0.0-alpha.10`). Its API may still
   change before a stable v4 ships; this will be revisited when it does.
 - `rokubot console` uses a plain TCP socket against the telnet debug console (port 8085 by default), the same
   approach as manually `telnet`-ing in. It can send commands and read text back, but it doesn't

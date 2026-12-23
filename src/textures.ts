@@ -1,3 +1,5 @@
+import { EcpQueryError } from './ecp/xml';
+
 /** One bitmap in texture memory, as reported by ECP `query/r2d2-bitmaps`. */
 export interface TextureBitmap {
   /** A file path (`pkg:/images/a.png`), a font (`Font: ...`), or an address (`WL-0x...`) for a bitmap the app created itself. */
@@ -73,7 +75,7 @@ function parseTextureMemory(xml: string): TextureMemory {
 export function parseR2d2Bitmaps(xml: string): TextureReport {
   const status = tagText(xml, 'status');
   if (status && status !== 'OK') {
-    throw new Error(`query/r2d2-bitmaps returned status ${status} - this is sometimes transient, so try again`);
+    throw new EcpQueryError(`query/r2d2-bitmaps returned status ${status} - this is sometimes transient, so try again`);
   }
   if (!xml.includes('<r2d2-bitmaps')) {
     throw new Error('Unexpected response from query/r2d2-bitmaps (no <r2d2-bitmaps> element)');

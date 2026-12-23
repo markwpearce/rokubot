@@ -30,7 +30,7 @@ export function run(argv: string[] = hideBin(process.argv)): void {
     .option('package-port', {
       type: 'number',
       requiresArg: true,
-      describe: 'Dev installer port, used by sideload/screenshot (defaults to ROKU_PACKAGE_PORT, then 80)',
+      describe: 'Dev installer port, used by sideload/screenshot/doctor (defaults to ROKU_PACKAGE_PORT, then 80)',
     })
     .option('ecp-port', {
       type: 'number',
@@ -45,7 +45,7 @@ export function run(argv: string[] = hideBin(process.argv)): void {
     .option('devcmd-port', {
       type: 'number',
       requiresArg: true,
-      describe: 'Developer console port, used by devcmd (defaults to ROKU_DEVCMD_PORT, then 8080)',
+      describe: 'Developer console port, used by devcmd/doctor (defaults to ROKU_DEVCMD_PORT, then 8080)',
     })
     .option('json', { type: 'boolean', default: false, describe: 'Print machine-readable JSON output' })
     .command(doctorCommand)

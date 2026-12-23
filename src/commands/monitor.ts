@@ -84,6 +84,8 @@ async function takeSample(
   const uniqueAdvice = [...new Set(advice.filter((text): text is string => text !== undefined))];
   if (errors.length > 0) {
     sample.errors = errors;
+  } else {
+    advisor.forget();
   }
   if (uniqueAdvice.length > 0) {
     sample.advice = uniqueAdvice;

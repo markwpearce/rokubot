@@ -87,12 +87,16 @@ export function adviceFor(status: DeviceStatus, feature?: PerfFeature): string |
   return undefined;
 }
 
+const STATUS_MAX_AGE_MS = 10_000;
+
 /**
- * Explains failed perf queries. The device's settings are only read after a query has failed, and
- * only once, so working runs make no extra requests and a failing --watch doesn't repeat the lookup.
+ * Explains failed perf queries. The device's settings are only read after a query has failed, so
+ * working runs make no extra requests, and are kept for a while so a failing --watch doesn't read
+ * them for every sample.
  */
 export class PerfAdvisor {
   private status?: Promise<DeviceStatus | undefined>;
+  private readAt = 0;
 
   constructor(private readonly ecp: EcpClient) {}
 
@@ -101,15 +105,28 @@ export class PerfAdvisor {
     if (!(error instanceof EcpQueryError)) {
       return undefined;
     }
-    this.status ??= readDeviceStatus(this.ecp).catch(() => undefined);
+    if (!this.status || Date.now() - this.readAt > STATUS_MAX_AGE_MS) {
+      this.readAt = Date.now();
+      this.status = readDeviceStatus(this.ecp).catch(() => {
+        this.forget();
+        return undefined;
+      });
+    }
     const status = await this.status;
     return status && adviceFor(status, feature);
+  }
+
+  /** Call when queries work, since whatever was wrong before may have been fixed. */
+  forget(): void {
+    this.status = undefined;
   }
 
   /** Runs a query, adding any advice to the error if it fails. */
   async run<T>(query: () => Promise<T>, feature?: PerfFeature): Promise<T> {
     try {
-      return await query();
+      const result = await query();
+      this.forget();
+      return result;
     } catch (error) {
       const advice = await this.advise(error, feature);
       if (!advice) {

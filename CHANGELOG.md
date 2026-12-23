@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `rokubot doctor` command to check that ECP, the dev web server and both consoles are reachable,
   that developer mode and "Control by mobile apps" are on, that the dev password works, and which
-  perf features the device's Roku OS has. Also `runDoctor()` in the programmatic API.
+  perf features the device's Roku OS has. Also `runDoctor()` in the programmatic API, with
+  `resolveHostConfig()` for a config without a password. The `skill init` template mentions it too.
 - `rokubot devcmd <cmd..>` command to send a command to the developer console on port 8080 (e.g.
   `sgnodes all`, `loaded_textures`) and return its output, with `--devcmd-port`
   (`ROKU_DEVCMD_PORT`, or `devcmdPort` in `rokubot.config.json`) to change the port.
@@ -22,7 +23,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - When a query fails, `perf`, `fps`, `textures` and `monitor` now say which device setting to change,
-  or that the Roku OS is too old, if that's the cause.
+  or that the Roku OS is too old, if that's the cause. `monitor --json` samples have this in `advice`,
+  and CSV has it in the `errors` column.
+- `EcpClient` queries throw the new `EcpQueryError` when the device answers with a failure.
+
+### Fixed
+
+- Commands no longer exit silently with success when the device drops the connection part way through
+  an ECP reply.
 
 ## [0.5.0] - 2026-11-27
 

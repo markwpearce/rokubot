@@ -3,6 +3,8 @@ import * as http from 'http';
 import * as net from 'net';
 import { run } from '../../src/cli';
 import { runDoctor, type DoctorReport } from '../../src/commands/doctor';
+import { PerfAdvisor } from '../../src/device';
+import { EcpClient } from '../../src/ecp/client';
 
 const HOST = '127.0.0.1';
 
@@ -16,7 +18,7 @@ function listen(server: net.Server): Promise<number> {
 describe('device checks', () => {
   let servers: net.Server[];
   let ports: { packagePort: number; ecpPort: number; consolePort: number; devcmdPort: number };
-  let device: { ecpMode: string; developer: boolean; os: string; perfStatus: number };
+  let device: { ecpMode: string; developer: boolean; os: string; perfStatus: number; perfBody?: string; cutOff?: boolean };
   let ecpRequests: string[];
   let consoleInput: string;
   let log: ReturnType<typeof vi.spyOn>;
@@ -39,7 +41,10 @@ describe('device checks', () => {
     });
     const ecp = http.createServer((req, res) => {
       ecpRequests.push(`${req.method} ${req.url}`);
-      if (device.ecpMode === 'disabled' || (device.ecpMode === 'limited' && req.url !== '/query/device-info')) {
+      if (device.cutOff) {
+        res.writeHead(200, { 'Content-Length': 1000 });
+        res.write('<device-info>', () => res.destroy());
+      } else if (device.ecpMode === 'disabled' || (device.ecpMode === 'limited' && req.url !== '/query/device-info')) {
         res.writeHead(403, { Server: 'Roku/15.3.4' });
         res.end('ECP command not allowed in Limited mode.');
       } else if (req.url === '/query/device-info') {
@@ -51,7 +56,7 @@ describe('device checks', () => {
         res.end('<apps></apps>');
       } else {
         res.statusCode = device.perfStatus;
-        res.end(device.perfStatus === 200 ? '<x><fps>60</fps><status>OK</status></x>' : 'nope');
+        res.end(device.perfBody ?? (device.perfStatus === 200 ? '<x><fps>60</fps><status>OK</status></x>' : 'nope'));
       }
     });
     const makeConsole = () =>
@@ -181,6 +186,57 @@ describe('device checks', () => {
     device.perfStatus = 404;
     await rokubot('fps');
     expect(error.mock.calls.flat().join('')).toMatch(/status 404: nope\. Graphics frame rate needs Roku OS 12\.0\+/);
+  });
+
+  it('textures explains a FAILED status in a 200 reply', async () => {
+    device.developer = false;
+    device.perfBody = '<r2d2-bitmaps><status>FAILED</status></r2d2-bitmaps>';
+    await rokubot('textures');
+    expect(error.mock.calls.flat().join('')).toMatch(/returned status FAILED.*Developer mode is off/);
+  });
+
+  it('fails when a reply is cut off', async () => {
+    device.cutOff = true;
+    await rokubot('doctor', '--json');
+    const report = JSON.parse(log.mock.calls.flat().join(''));
+    expect(find(report, 'ecp')).toMatchObject({ status: 'fail', detail: expect.stringContaining('cut off') });
+    expect(process.exitCode).toBe(1);
+  });
+
+  describe('in a long run', () => {
+    let ecp: EcpClient;
+    let advisor: PerfAdvisor;
+    const query = () => advisor.run(() => ecp.getGraphicsFrameRate());
+
+    beforeEach(() => {
+      ecp = new EcpClient({ host: HOST, port: ports.ecpPort });
+      advisor = new PerfAdvisor(ecp);
+    });
+
+    it('stops giving advice once the setting is fixed', async () => {
+      device.ecpMode = 'limited';
+      await expect(query()).rejects.toThrow(/is limited/);
+      device.ecpMode = 'enabled';
+      await query();
+      device.perfStatus = 500;
+      await expect(query()).rejects.toThrow(/status 500: nope$/);
+    });
+
+    it('tries the lookup again if it failed', async () => {
+      device.ecpMode = 'limited';
+      vi.spyOn(ecp, 'raw').mockRejectedValueOnce(new Error('Timed out'));
+      await expect(query()).rejects.toThrow(/Limited mode\.$/);
+      await expect(query()).rejects.toThrow(/is limited/);
+    });
+
+    it('reads the settings again after a while', async () => {
+      device.perfStatus = 500;
+      await expect(query()).rejects.toThrow(/nope$/);
+      device.developer = false;
+      const now = Date.now();
+      vi.spyOn(Date, 'now').mockReturnValue(now + 60_000);
+      await expect(query()).rejects.toThrow(/Developer mode is off/);
+    });
   });
 
   it("leaves the error alone when the settings don't explain it", async () => {

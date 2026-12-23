@@ -18,6 +18,13 @@ npm test
   library).
 - Keep commands' human output and `--json` output in sync - every command should return the same
   data through both paths (see `src/output.ts`).
+- Update the docs in the same PR as the feature. For a new or changed command, flag, output field or
+  export, check each of these:
+  - `README.md`: the Setup and Commands tables, the command's own section, "Using rokubot with AI
+    agents" and "Programmatic use". Also look for existing statements the change makes wrong.
+  - the `describe` text in `src/cli.ts` and the command file (it's what `--help` shows).
+  - the `skill init` template in `src/commands/skill.ts`, if an agent driving an app should know.
+  - `env.example`, for a new environment variable.
 - Update `CHANGELOG.md` under `[Unreleased]` for any user-facing change.
 
 ## Project layout

@@ -36,6 +36,8 @@ function request(
       (res) => {
         let data = '';
         res.on('data', (chunk) => (data += chunk));
+        // without this, a connection dropped part way through the reply would never settle the promise
+        res.on('error', (error) => reject(new Error(`The reply to ECP ${method} ${urlPath} was cut off: ${error.message}`)));
         res.on('end', () => {
           if (res.statusCode && res.statusCode >= 400) {
             reject(
