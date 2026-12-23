@@ -18,6 +18,12 @@ export interface RokuConfig extends RokuPorts {
   password: string;
 }
 
+/** For commands that can do something useful without the dev password. */
+export interface RokuHostConfig extends RokuPorts {
+  host: string;
+  password?: string;
+}
+
 export interface ConfigOverrides extends RokuPorts {
   host?: string;
   password?: string;
@@ -57,12 +63,7 @@ function resolvePort(
   return port;
 }
 
-/**
- * Resolution order: CLI flags > ROKU_* env vars > .env in cwd > rokubot.config.json in cwd.
- * dotenv.config() only sets vars that aren't already in process.env, so an already-exported
- * var naturally wins over .env without extra bookkeeping here.
- */
-export function resolveConfig(overrides: ConfigOverrides = {}, cwd: string = process.cwd()): RokuConfig {
+function resolve(overrides: ConfigOverrides, cwd: string, needsPassword: boolean): RokuHostConfig {
   dotenv.config({ path: path.join(cwd, '.env') });
 
   const fileConfig = readConfigFile(cwd);
@@ -70,8 +71,8 @@ export function resolveConfig(overrides: ConfigOverrides = {}, cwd: string = pro
   const host = overrides.host ?? process.env.ROKU_HOST ?? fileConfig.host;
   const password = overrides.password ?? process.env.ROKU_PASSWORD ?? fileConfig.password;
 
-  if (!host || !password) {
-    const missing = [!host && 'host', !password && 'password'].filter(Boolean).join(' and ');
+  if (!host || (needsPassword && !password)) {
+    const missing = [!host && 'host', needsPassword && !password && 'password'].filter(Boolean).join(' and ');
     throw new Error(
       `Missing Roku ${missing}. Provide it via --host/--password, the ROKU_HOST/ROKU_PASSWORD ` +
         `environment variables, a .env file, or rokubot.config.json in the current directory.`,
@@ -86,4 +87,18 @@ export function resolveConfig(overrides: ConfigOverrides = {}, cwd: string = pro
     consolePort: resolvePort('console', overrides.consolePort, process.env.ROKU_CONSOLE_PORT, fileConfig.consolePort),
     devcmdPort: resolvePort('devcmd', overrides.devcmdPort, process.env.ROKU_DEVCMD_PORT, fileConfig.devcmdPort),
   };
+}
+
+/**
+ * Resolution order: CLI flags > ROKU_* env vars > .env in cwd > rokubot.config.json in cwd.
+ * dotenv.config() only sets vars that aren't already in process.env, so an already-exported
+ * var naturally wins over .env without extra bookkeeping here.
+ */
+export function resolveConfig(overrides: ConfigOverrides = {}, cwd: string = process.cwd()): RokuConfig {
+  return resolve(overrides, cwd, true) as RokuConfig;
+}
+
+/** Like resolveConfig(), but a missing password isn't an error. */
+export function resolveHostConfig(overrides: ConfigOverrides = {}, cwd: string = process.cwd()): RokuHostConfig {
+  return resolve(overrides, cwd, false);
 }

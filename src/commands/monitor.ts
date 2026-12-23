@@ -2,6 +2,7 @@ import type { CommandModule } from 'yargs';
 import * as fs from 'fs';
 import { RokuDeploy } from 'roku-deploy';
 import { EcpClient } from '../ecp/client';
+import { GRAPHICS_FRAME_RATE, PerfAdvisor } from '../device';
 import { resolveConfig } from '../config';
 import { printError } from '../output';
 import { resolveKey } from '../keys';
@@ -42,6 +43,7 @@ function message(error: unknown): string {
 /** Queries every requested metric in parallel, so one sample costs roughly one round trip. */
 async function takeSample(
   ecp: EcpClient,
+  advisor: PerfAdvisor,
   metrics: MonitorMetric[],
   appId: string | undefined,
   cpuWindow: number | undefined,
@@ -73,8 +75,20 @@ async function takeSample(
   } else if (fps.status === 'rejected') {
     errors.push(`fps: ${message(fps.reason)}`);
   }
+  // The cause is usually the same for every query, so give each piece of advice once per sample.
+  const advice = await Promise.all([
+    perf.status === 'rejected' ? advisor.advise(perf.reason) : undefined,
+    textures.status === 'rejected' ? advisor.advise(textures.reason) : undefined,
+    fps.status === 'rejected' ? advisor.advise(fps.reason, GRAPHICS_FRAME_RATE) : undefined,
+  ]);
+  const uniqueAdvice = [...new Set(advice.filter((text): text is string => text !== undefined))];
   if (errors.length > 0) {
     sample.errors = errors;
+  } else {
+    advisor.forget();
+  }
+  if (uniqueAdvice.length > 0) {
+    sample.advice = uniqueAdvice;
   }
   return sample;
 }
@@ -131,6 +145,7 @@ export const monitorCommand: CommandModule<GlobalArgs, MonitorArgs> = {
       const keys = parseKeyScript(argv.keys ?? []).map(resolveKey);
       const config = resolveConfig(argv);
       const ecp = new EcpClient({ host: config.host, port: config.ecpPort });
+      const advisor = new PerfAdvisor(ecp);
       const rokuDeploy = new RokuDeploy();
 
       let step = 'start';
@@ -156,6 +171,7 @@ export const monitorCommand: CommandModule<GlobalArgs, MonitorArgs> = {
       );
 
       const samples: MonitorSample[] = [];
+      const shownAdvice = new Set<string>();
       if (argv.csv) {
         console.log(csvHeader(MONITOR_CSV_COLUMNS));
       } else if (!argv.json) {
@@ -166,7 +182,7 @@ export const monitorCommand: CommandModule<GlobalArgs, MonitorArgs> = {
         durationSeconds: argv.duration,
         stop: argv.duration === undefined && keysResult ? keysResult.then(() => undefined) : undefined,
         tick: async (elapsed) => {
-          const sample = await takeSample(ecp, argv.metrics, argv.appId, argv.cpuWindow, elapsed, step);
+          const sample = await takeSample(ecp, advisor, argv.metrics, argv.appId, argv.cpuWindow, elapsed, step);
           samples.push(sample);
           if (argv.json) {
             // One JSON object per line, so a script can read samples as they arrive.
@@ -175,6 +191,13 @@ export const monitorCommand: CommandModule<GlobalArgs, MonitorArgs> = {
             console.log(csvLine(MONITOR_CSV_COLUMNS, monitorCsvRow(sample)));
           } else {
             console.log(monitorTableRow(sample));
+            // The table only counts failures, so explain them the first time each cause comes up.
+            for (const advice of sample.advice ?? []) {
+              if (!shownAdvice.has(advice)) {
+                shownAdvice.add(advice);
+                console.log(advice);
+              }
+            }
           }
         },
       });

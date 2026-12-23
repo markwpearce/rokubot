@@ -1,3 +1,15 @@
+/** The device answered an ECP request, but refused it or reported a failure (unlike a timeout or connection error). */
+export class EcpQueryError extends Error {
+  constructor(
+    message: string,
+    /** The HTTP status, when that's how the device refused. */
+    readonly statusCode?: number,
+  ) {
+    super(message);
+    this.name = 'EcpQueryError';
+  }
+}
+
 /** An element's attributes followed by its content, so `field()` can find a value in either. */
 export function block(xml: string, tag: string): string | undefined {
   const element = xml.match(new RegExp(`<${tag}(\\s[^>]*?)?(?:/>|>([\\s\\S]*?)</${tag}>)`));
@@ -24,6 +36,6 @@ export function checkEcpStatus(xml: string, query: string, hint: string): void {
   const status = field(xml, 'status');
   if (status && status.toUpperCase() !== 'OK') {
     const error = field(xml, 'error');
-    throw new Error(`${query} returned status ${status}${error ? ` (${error})` : ''} - ${hint}`);
+    throw new EcpQueryError(`${query} returned status ${status}${error ? ` (${error})` : ''} - ${hint}`);
   }
 }

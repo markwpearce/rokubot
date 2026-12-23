@@ -18,6 +18,7 @@ Fill in each section below as you explore. Keep entries short and concrete.
 - Dev password: set via \`--password\`, \`ROKU_PASSWORD\`, or \`.env\`
 - Ports, only if they aren't the standard ones (e.g. a simulator): set via \`--package-port\`/\`--ecp-port\`/\`--console-port\`/\`--devcmd-port\`,
   \`ROKU_PACKAGE_PORT\`/\`ROKU_ECP_PORT\`/\`ROKU_CONSOLE_PORT\`/\`ROKU_DEVCMD_PORT\`, or \`.env\`: _fill in or delete_
+- If commands fail, run \`rokubot doctor\` to check the device's settings, ports and password
 - How to launch it: \`rokubot launch <appId>\`
 
 ## Screens discovered

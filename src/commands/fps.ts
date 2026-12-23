@@ -1,5 +1,6 @@
 import type { CommandModule } from 'yargs';
 import { EcpClient } from '../ecp/client';
+import { GRAPHICS_FRAME_RATE, PerfAdvisor } from '../device';
 import { resolveConfig } from '../config';
 import { printResult, printError } from '../output';
 import type { GlobalArgs } from '../cli-types';
@@ -81,6 +82,7 @@ export const fpsCommand: CommandModule<GlobalArgs, FpsArgs> = {
       validateSampling(argv.interval, argv.duration);
       const config = resolveConfig(argv);
       const ecp = new EcpClient({ host: config.host, port: config.ecpPort });
+      const advisor = new PerfAdvisor(ecp);
       const result: FpsResult = { failures: [] };
       let samples: FrameRateSample[];
 
@@ -88,14 +90,14 @@ export const fpsCommand: CommandModule<GlobalArgs, FpsArgs> = {
         const collected = await collectSamples({
           intervalSeconds: argv.interval,
           durationSeconds: argv.duration,
-          query: () => ecp.getGraphicsFrameRate(),
+          query: () => advisor.run(() => ecp.getGraphicsFrameRate(), GRAPHICS_FRAME_RATE),
           onSample: (sample) => !argv.json && console.log(`${new Date().toLocaleTimeString()}  ${formatFps(sample.fps).padStart(5)} fps`),
           onError: (error) => !argv.json && printError(error, false),
         });
         samples = collected.samples;
         Object.assign(result, { samples, summary: summarize(samples.map((sample) => sample.fps)), errors: collected.errors });
       } else {
-        const sample = await ecp.getGraphicsFrameRate();
+        const sample = await advisor.run(() => ecp.getGraphicsFrameRate(), GRAPHICS_FRAME_RATE);
         samples = [sample];
         result.sample = sample;
       }

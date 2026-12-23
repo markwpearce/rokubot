@@ -23,6 +23,8 @@ export interface MonitorSample {
    */
   queryMs: number;
   errors?: string[];
+  /** How to fix `errors`, when the device's settings or OS version explain them. */
+  advice?: string[];
 }
 
 export interface MonitorStepSummary {
@@ -55,8 +57,8 @@ export const MONITOR_CSV_COLUMNS = [
   'errors',
 ];
 
-export function monitorCsvRow(sample: MonitorSample) {
-  return { ...sample, errors: sample.errors?.join('; ') };
+export function monitorCsvRow({ advice = [], ...sample }: MonitorSample) {
+  return { ...sample, errors: sample.errors && [...sample.errors, ...advice].join('; ') };
 }
 
 function values(samples: MonitorSample[], key: 'cpuPercent' | 'memoryUsed' | 'textureUsed' | 'fps'): number[] {
