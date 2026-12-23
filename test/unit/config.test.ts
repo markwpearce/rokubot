@@ -80,6 +80,21 @@ describe('resolveConfig', () => {
       expect(resolveConfig(device, cwd).ecpPort).toBeUndefined();
     });
 
+    it.each([null, '', ' '])('treat %j in the config file as unset', (ecpPort) => {
+      fs.writeFileSync(path.join(cwd, 'rokubot.config.json'), JSON.stringify({ ecpPort }));
+      expect(resolveConfig(device, cwd).ecpPort).toBeUndefined();
+    });
+
+    it('accept a numeric string in the config file', () => {
+      fs.writeFileSync(path.join(cwd, 'rokubot.config.json'), JSON.stringify({ ecpPort: '9060' }));
+      expect(resolveConfig(device, cwd).ecpPort).toBe(9060);
+    });
+
+    it.each([true, [9060], {}, 'abc'])('reject %j in the config file', (ecpPort) => {
+      fs.writeFileSync(path.join(cwd, 'rokubot.config.json'), JSON.stringify({ ecpPort }));
+      expect(() => resolveConfig(device, cwd)).toThrow(/Invalid ECP port/);
+    });
+
     it.each([0, 65536, 80.5, NaN])('reject %s', (port) => {
       expect(() => resolveConfig({ ...device, ecpPort: port }, cwd)).toThrow(/Invalid ECP port/);
     });

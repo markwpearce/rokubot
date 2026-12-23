@@ -92,6 +92,13 @@ describe('custom ports', () => {
     expect(ecpRequests.map((r) => r.toLowerCase())).toContain(expected.toLowerCase());
   });
 
+  it.each(['--package-port', '--ecp-port', '--console-port'])('%s without a value is an error', (flag) => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    // vitest makes process.exit throw, which is how yargs reports a usage error
+    expect(() => run(['apps', '--host', '127.0.0.1', '--password', 'pw', flag])).toThrow(/process\.exit/);
+    expect(error.mock.calls.flat().join('\n')).toContain(`Not enough arguments following: ${flag.slice(2)}`);
+  });
+
   it('console --send uses --console-port', async () => {
     await rokubot('console', '--send', 'print 1');
     expect(consoleInput).toBe('print 1\r\n');

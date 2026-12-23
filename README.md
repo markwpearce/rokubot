@@ -202,7 +202,7 @@ The same functions the CLI commands call are exported for use from Node/TypeScri
 import { resolveConfig, EcpClient, captureScreenshot } from 'rokubot';
 
 const config = resolveConfig({ host: '192.168.1.50', password: 'abcd' });
-const ecp = new EcpClient({ host: config.host });
+const ecp = new EcpClient({ host: config.host, port: config.ecpPort });
 console.log(await ecp.getActiveApp());
 ```
 

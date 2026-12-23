@@ -39,14 +39,16 @@ function resolvePort(
   name: string,
   override: number | undefined,
   envValue: string | undefined,
-  fileValue: number | undefined,
+  fileValue: unknown,
 ): number | undefined {
-  // an empty env var (e.g. `ROKU_ECP_PORT=` in .env) counts as unset
-  const value = override ?? (envValue?.trim() || undefined) ?? fileValue;
-  if (value === undefined) {
+  // an empty env var (e.g. `ROKU_ECP_PORT=` in .env) or config file value counts as unset
+  const fromFile = typeof fileValue === 'string' ? fileValue.trim() || undefined : fileValue;
+  const value = override ?? (envValue?.trim() || undefined) ?? fromFile;
+  if (value === undefined || value === null) {
     return undefined;
   }
-  const port = Number(value);
+  // the config file can hold any JSON type, and Number() would turn e.g. `true` into 1
+  const port = typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN;
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error(`Invalid ${name} port '${value}' - must be a whole number from 1 to 65535`);
   }
