@@ -232,8 +232,8 @@ rokubot devcmd "chanperf -r 0"      # quote commands that have their own flags
 This list is from a Roku Ultra on Roku OS 16.0; `help` shows what your device has. `sgnodes` needs
 a running dev app, and `loaded_textures` needs one that's showing a SceneGraph screen.
 
-- If the prompt doesn't come back within `--timeout` (10 seconds by default), you get what arrived
-  so far with a warning, and `"complete": false` in `--json`.
+- If the connection closes or `--timeout` (10 seconds by default) passes before the prompt comes
+  back, you get what arrived so far with a warning, and `"complete": false` in `--json`.
 - Each call is one connection and one reply. Repeating reports like `chanperf -r 1` keep running on
   the device after `devcmd` returns, and `devcmd` won't show them. Stop them with `chanperf -r 0`.
 - Commands are sent as they are, with no confirmation. `genkey` replaces the device's developer key,

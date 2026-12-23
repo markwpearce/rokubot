@@ -77,6 +77,16 @@ describe('devcmd', () => {
     expect(await send('quit')).toMatchObject({ output: 'bye', complete: true });
   });
 
+  it('marks the reply incomplete if the connection closes during any other command', async () => {
+    respond = (socket) => void socket.end('half a rep');
+    expect(await send('sgnodes all')).toMatchObject({ output: 'half a rep', complete: false });
+  });
+
+  it('sends the command as given, including trailing spaces', async () => {
+    await send('type hello ');
+    expect(received).toBe('type hello \r\n');
+  });
+
   it('returns partial output marked incomplete on timeout', async () => {
     respond = (socket) => void socket.write('partial\r\n');
     expect(await send('sgnodes all', 300)).toMatchObject({ output: 'partial', complete: false });
@@ -114,9 +124,22 @@ describe('devcmd', () => {
       expect(error.mock.calls[0][0]).toMatch(/incomplete/);
     });
 
-    it('rejects an invalid --timeout', async () => {
+    it.each(['help', 'type help'])('sends the words `%s` to the device', async (command) => {
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+      cli(...command.split(' '));
+      await vi.waitFor(() => expect(log).toHaveBeenCalledWith('ok'), { timeout: 2000 });
+      expect(received).toBe(`${command}\r\n`);
+    });
+
+    it('still shows usage for --help', () => {
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+      expect(() => cli('free', '--help')).toThrow(/process\.exit/);
+      expect(log.mock.calls.flat().join('')).toContain('rokubot devcmd <cmd..>');
+    });
+
+    it.each(['abc', '0', 'Infinity', '2147483648'])('rejects --timeout %s', async (timeout) => {
       const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-      cli('free', '--timeout', 'abc');
+      cli('free', '--timeout', timeout);
       await vi.waitFor(() => expect(error).toHaveBeenCalled(), { timeout: 2000 });
       expect(error.mock.calls[0][0]).toMatch(/Invalid --timeout/);
       expect(process.exitCode).toBe(1);

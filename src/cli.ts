@@ -9,7 +9,7 @@ import { pressCommand } from './commands/press';
 import { textCommand } from './commands/text';
 import { screenshotCommand } from './commands/screenshot';
 import { consoleCommand } from './commands/console';
-import { devcmdCommand } from './commands/devcmd';
+import { devcmdCommand, protectHelpWord } from './commands/devcmd';
 import { debuggerStateCommand } from './commands/debuggerState';
 import { interactiveCommand } from './commands/interactive';
 import { sideloadCommand } from './commands/sideload';
@@ -21,7 +21,7 @@ import { fpsCommand } from './commands/fps';
 import { monitorCommand } from './commands/monitor';
 
 export function run(argv: string[] = hideBin(process.argv)): void {
-  yargs(argv)
+  yargs(protectHelpWord(argv))
     .scriptName('rokubot')
     .usage('$0 <command>', 'Drive any Roku device via ECP - built for Roku developers and for AI agents')
     .option('host', { type: 'string', describe: 'IP address of the Roku (defaults to ROKU_HOST)' })

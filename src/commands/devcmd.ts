@@ -1,15 +1,31 @@
 import type { CommandModule } from 'yargs';
+import { Parser } from 'yargs/helpers';
 import { resolveConfig } from '../config';
 import { printResult, printError } from '../output';
 import type { GlobalArgs } from '../cli-types';
 import { openConsoleSocket } from './console';
 
 const DEVCMD_PORT = 8080;
+const MAX_TIMEOUT_MS = 2 ** 31 - 1; // setTimeout fires straight away for anything longer
+
+// stands in for the word `help`; real arguments can't contain a NUL
+const HELP_WORD = 'help\0';
+
+/**
+ * yargs takes a last word of `help` as a request for its own usage text, before the command sees it,
+ * so hide it to let `rokubot devcmd help` reach the device. `--help` still shows the usage.
+ */
+export function protectHelpWord(argv: string[]): string[] {
+  if (Parser(argv, { boolean: ['json'] })._[0] !== 'devcmd') {
+    return argv;
+  }
+  return argv.map((arg) => (arg === 'help' ? HELP_WORD : arg));
+}
 
 export interface DevCommandResult {
   sent: string;
   output: string;
-  /** False if the timeout passed before the prompt came back, so `output` may be cut short */
+  /** False if the timeout passed or the connection closed before the prompt came back, so `output` may be cut short */
   complete: boolean;
 }
 
@@ -28,8 +44,7 @@ export function sendDevCommand(
   timeoutMs: number,
   port: number = DEVCMD_PORT,
 ): Promise<DevCommandResult> {
-  const sent = command.trim();
-  if (!sent || /[\r\n]/.test(sent)) {
+  if (!command.trim() || /[\r\n]/.test(command)) {
     return Promise.reject(new Error('The command must be a single, non-empty line'));
   }
   return new Promise((resolve, reject) => {
@@ -42,11 +57,11 @@ export function sendDevCommand(
       clearTimeout(timer);
       socket.destroy();
       if (!commandSent) {
-        reject(new Error(`No prompt from the developer console at ${host}:${port}, so '${sent}' wasn't sent`));
+        reject(new Error(`No prompt from the developer console at ${host}:${port}, so '${command}' wasn't sent`));
         return;
       }
       const output = endsWithPrompt(buffer) ? buffer.slice(0, -1) : buffer;
-      resolve({ sent, output: output.trimEnd(), complete });
+      resolve({ sent: command, output: output.trimEnd(), complete });
     };
     const timer = setTimeout(() => finish(false), timeoutMs);
 
@@ -60,11 +75,11 @@ export function sendDevCommand(
       } else {
         commandSent = true;
         buffer = '';
-        socket.write(`${sent}\r\n`);
+        socket.write(`${command}\r\n`);
       }
     });
-    // `exit`/`quit` close the connection instead of prompting again
-    socket.on('close', () => finish(true));
+    // these close the connection instead of prompting again; for anything else the reply was cut off
+    socket.on('close', () => finish(/^(exit|quit|q)$/.test(command.trim())));
     socket.on('error', (error) => {
       clearTimeout(timer);
       reject(error);
@@ -84,7 +99,13 @@ export const devcmdCommand: CommandModule<GlobalArgs, DevcmdArgs> = {
     '`rokubot devcmd help` lists the commands. Quote commands that have their own flags',
   builder: (yargs) =>
     yargs
-      .positional('cmd', { type: 'string', array: true, demandOption: true, describe: 'The command and its arguments' })
+      .positional('cmd', {
+        type: 'string',
+        array: true,
+        demandOption: true,
+        describe: 'The command and its arguments',
+        coerce: (words: string[]) => words.map((word) => (word === HELP_WORD ? 'help' : word)),
+      })
       .option('timeout', {
         type: 'number',
         default: 10000,
@@ -92,14 +113,16 @@ export const devcmdCommand: CommandModule<GlobalArgs, DevcmdArgs> = {
       }),
   handler: async (argv) => {
     try {
-      if (!(argv.timeout > 0)) {
-        throw new Error(`Invalid --timeout '${argv.timeout}' - must be a number of ms greater than 0`);
+      if (!(argv.timeout >= 1 && argv.timeout <= MAX_TIMEOUT_MS)) {
+        throw new Error(`Invalid --timeout '${argv.timeout}' - must be a number of ms from 1 to ${MAX_TIMEOUT_MS}`);
       }
       const config = resolveConfig(argv);
       const result = await sendDevCommand(config.host, argv.cmd.join(' '), argv.timeout, config.devcmdPort);
       printResult(result, argv.json, (r) => r.output);
       if (!result.complete) {
-        console.error(`Warning: no prompt within ${argv.timeout} ms, so the output may be incomplete (see --timeout)`);
+        console.error(
+          'Warning: the output may be incomplete - the connection closed or --timeout passed before the prompt came back',
+        );
       }
     } catch (error) {
       printError(error, argv.json);
