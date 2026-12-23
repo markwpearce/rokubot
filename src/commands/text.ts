@@ -29,9 +29,9 @@ export const textCommand: CommandModule<GlobalArgs, TextArgs> = {
       }),
   handler: async (argv) => {
     try {
-      const config = resolveConfig({ host: argv.host, password: argv.password });
+      const config = resolveConfig(argv);
       const rokuDeploy = new RokuDeploy();
-      await rokuDeploy.sendText({ device: { host: config.host }, text: argv.text });
+      await rokuDeploy.sendText({ device: { host: config.host }, ecpPort: config.ecpPort, text: argv.text });
 
       const screenshotPath = argv.screenshot ? await captureScreenshot(config, undefined, argv.scale) : undefined;
       printResult(

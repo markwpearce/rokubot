@@ -35,8 +35,8 @@ export const launchCommand: CommandModule<GlobalArgs, LaunchArgs> = {
       }),
   handler: async (argv) => {
     try {
-      const config = resolveConfig({ host: argv.host, password: argv.password });
-      const ecp = new EcpClient({ host: config.host });
+      const config = resolveConfig(argv);
+      const ecp = new EcpClient({ host: config.host, port: config.ecpPort });
       const params = parseParams(argv.param);
       await ecp.launch(argv.appId, params);
       printResult({ launched: argv.appId, params }, argv.json, () => `Launched '${argv.appId}'`);

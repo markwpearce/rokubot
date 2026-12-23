@@ -28,7 +28,7 @@ export const sideloadCommand: CommandModule<GlobalArgs, SideloadArgs> = {
       }),
   handler: async (argv) => {
     try {
-      const config = resolveConfig({ host: argv.host, password: argv.password });
+      const config = resolveConfig(argv);
       const result = await sideload(config, {
         projectPathOrZip: argv.projectPathOrZip,
         deleteDevChannel: argv.deleteDevChannel,

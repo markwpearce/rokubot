@@ -2,7 +2,7 @@ import type { CommandModule } from 'yargs';
 import * as readline from 'readline';
 import { RokuDeploy } from 'roku-deploy';
 import type { RokuKey } from '../keys';
-import { resolveConfig } from '../config';
+import { resolveConfig, type RokuConfig } from '../config';
 import { printError } from '../output';
 import { openConsoleSocket, sendAndCollect } from './console';
 import type { GlobalArgs } from '../cli-types';
@@ -58,8 +58,8 @@ export const interactiveCommand: CommandModule<GlobalArgs, InteractiveArgs> = {
   builder: (yargs) => yargs.epilogue(`Keyboard mapping:\n${formatKeyTable(KEY_TABLE)}`),
   handler: async (argv) => {
     try {
-      const config = resolveConfig({ host: argv.host, password: argv.password });
-      await runInteractive(config.host);
+      const config = resolveConfig(argv);
+      await runInteractive(config);
     } catch (error) {
       printError(error, argv.json);
       process.exitCode = 1;
@@ -67,10 +67,10 @@ export const interactiveCommand: CommandModule<GlobalArgs, InteractiveArgs> = {
   },
 };
 
-function runInteractive(host: string): Promise<void> {
+function runInteractive({ host, ecpPort, consolePort }: RokuConfig): Promise<void> {
   return new Promise((resolve, reject) => {
     const rokuDeploy = new RokuDeploy();
-    const consoleSocket = openConsoleSocket(host);
+    const consoleSocket = openConsoleSocket(host, consolePort);
     consoleSocket.on('data', (chunk) => process.stdout.write(chunk));
     consoleSocket.on('error', reject);
 
@@ -99,7 +99,9 @@ function runInteractive(host: string): Promise<void> {
     };
 
     const send = (key: RokuKey) => {
-      rokuDeploy.keyPress({ device: { host }, key }).catch((error) => console.error(`Error: ${(error as Error).message}`));
+      rokuDeploy
+        .keyPress({ device: { host }, ecpPort, key })
+        .catch((error) => console.error(`Error: ${(error as Error).message}`));
     };
 
     const enterCommandMode = () => {
@@ -120,7 +122,7 @@ function runInteractive(host: string): Promise<void> {
           resume();
           return;
         }
-        sendAndCollect(host, command, 500, 3000)
+        sendAndCollect(host, command, 500, 3000, consolePort)
           .then((output) => console.log(output))
           .catch((error) => console.error(`Error: ${(error as Error).message}`))
           .finally(resume);

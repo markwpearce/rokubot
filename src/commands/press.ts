@@ -58,18 +58,18 @@ export const pressCommand: CommandModule<GlobalArgs, PressArgs> = {
       }),
   handler: async (argv) => {
     try {
-      const config = resolveConfig({ host: argv.host, password: argv.password });
+      const config = resolveConfig(argv);
       const rokuDeploy = new RokuDeploy();
       const keys = argv.key.map(resolveKey);
 
       for (let i = 0; i < keys.length; i++) {
         const key = keys[i]!;
         if (argv.action === 'keydown') {
-          await rokuDeploy.keyDown({ device: { host: config.host }, key });
+          await rokuDeploy.keyDown({ device: { host: config.host }, ecpPort: config.ecpPort, key });
         } else if (argv.action === 'keyup') {
-          await rokuDeploy.keyUp({ device: { host: config.host }, key });
+          await rokuDeploy.keyUp({ device: { host: config.host }, ecpPort: config.ecpPort, key });
         } else {
-          await rokuDeploy.keyPress({ device: { host: config.host }, key });
+          await rokuDeploy.keyPress({ device: { host: config.host }, ecpPort: config.ecpPort, key });
         }
         if (i < keys.length - 1 || argv.screenshot) {
           await sleep(argv.delay * 1000);

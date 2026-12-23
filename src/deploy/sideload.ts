@@ -40,6 +40,8 @@ export async function sideload(config: RokuConfig, input: SideloadInput): Promis
 
   const result = await rokuDeploy.sideload({
     device: { host: config.host },
+    packagePort: config.packagePort,
+    ecpPort: config.ecpPort,
     password: config.password,
     zip: zipPath,
     deleteDevChannel: input.deleteDevChannel,

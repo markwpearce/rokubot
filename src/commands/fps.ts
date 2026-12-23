@@ -79,8 +79,8 @@ export const fpsCommand: CommandModule<GlobalArgs, FpsArgs> = {
   handler: async (argv) => {
     try {
       validateSampling(argv.interval, argv.duration);
-      const config = resolveConfig({ host: argv.host, password: argv.password });
-      const ecp = new EcpClient({ host: config.host });
+      const config = resolveConfig(argv);
+      const ecp = new EcpClient({ host: config.host, port: config.ecpPort });
       const result: FpsResult = { failures: [] };
       let samples: FrameRateSample[];
 

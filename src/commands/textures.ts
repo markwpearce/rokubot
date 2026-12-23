@@ -167,8 +167,8 @@ export const texturesCommand: CommandModule<GlobalArgs, TexturesArgs> = {
             if (argv.after) {
               after = readSavedReport(argv.after);
             } else {
-              const config = resolveConfig({ host: argv.host, password: argv.password });
-              after = await new EcpClient({ host: config.host }).getTextureReport();
+              const config = resolveConfig(argv);
+              after = await new EcpClient({ host: config.host, port: config.ecpPort }).getTextureReport();
             }
             printResult(diffTextureReports(before, after), argv.json, renderTextureDiff);
           } catch (error) {
@@ -204,8 +204,8 @@ export const texturesCommand: CommandModule<GlobalArgs, TexturesArgs> = {
       if (argv.watch && (argv.save || argv.assertMaxUsed !== undefined || argv.assertMinFree !== undefined)) {
         throw new Error('--watch can\'t be combined with --save, --assert-max-used or --assert-min-free');
       }
-      const config = resolveConfig({ host: argv.host, password: argv.password });
-      const ecp = new EcpClient({ host: config.host });
+      const config = resolveConfig(argv);
+      const ecp = new EcpClient({ host: config.host, port: config.ecpPort });
       if (argv.watch) {
         await watchTextures(ecp, argv.interval, argv.json);
         return;

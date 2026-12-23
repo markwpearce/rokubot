@@ -19,8 +19,8 @@ export const ecpCommand: CommandModule<GlobalArgs, EcpArgs> = {
       .positional('path', { type: 'string', demandOption: true, describe: 'The ECP path, e.g. /query/apps' }),
   handler: async (argv) => {
     try {
-      const config = resolveConfig({ host: argv.host, password: argv.password });
-      const ecp = new EcpClient({ host: config.host });
+      const config = resolveConfig(argv);
+      const ecp = new EcpClient({ host: config.host, port: config.ecpPort });
       const body = await ecp.raw(argv.method, argv.path);
       printResult({ body }, argv.json, (r) => r.body);
     } catch (error) {

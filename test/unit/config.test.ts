@@ -12,6 +12,9 @@ describe('resolveConfig', () => {
     cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'rokubot-config-test-'));
     delete process.env.ROKU_HOST;
     delete process.env.ROKU_PASSWORD;
+    delete process.env.ROKU_PACKAGE_PORT;
+    delete process.env.ROKU_ECP_PORT;
+    delete process.env.ROKU_CONSOLE_PORT;
   });
 
   afterEach(() => {
@@ -47,5 +50,38 @@ describe('resolveConfig', () => {
   it('partial overrides still require the missing piece from somewhere', () => {
     process.env.ROKU_HOST = '10.0.0.9';
     expect(() => resolveConfig({}, cwd)).toThrow(/Missing Roku password/);
+  });
+
+  describe('ports', () => {
+    const device = { host: '10.0.0.1', password: 'pw' };
+
+    it('are undefined when not configured', () => {
+      const config = resolveConfig(device, cwd);
+      expect([config.packagePort, config.ecpPort, config.consolePort]).toEqual([undefined, undefined, undefined]);
+    });
+
+    it('resolve flags > env vars > config file', () => {
+      fs.writeFileSync(
+        path.join(cwd, 'rokubot.config.json'),
+        JSON.stringify({ packagePort: 1001, ecpPort: 1002, consolePort: 1003 }),
+      );
+      process.env.ROKU_PACKAGE_PORT = '2001';
+      process.env.ROKU_ECP_PORT = '2002';
+      expect(resolveConfig({ ...device, packagePort: 3001 }, cwd)).toEqual({
+        ...device,
+        packagePort: 3001,
+        ecpPort: 2002,
+        consolePort: 1003,
+      });
+    });
+
+    it('treat an empty env var as unset', () => {
+      process.env.ROKU_ECP_PORT = '';
+      expect(resolveConfig(device, cwd).ecpPort).toBeUndefined();
+    });
+
+    it.each([0, 65536, 80.5, NaN])('reject %s', (port) => {
+      expect(() => resolveConfig({ ...device, ecpPort: port }, cwd)).toThrow(/Invalid ECP port/);
+    });
   });
 });
