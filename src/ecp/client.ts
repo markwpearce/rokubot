@@ -1,7 +1,10 @@
 import * as http from 'http';
+import { EcpQueryError } from './xml';
 import { parseR2d2Bitmaps, type TextureReport } from '../textures';
 import { parseChanperf, type ChanperfSample } from '../perf';
 import { parseGraphicsFrameRate, type FrameRateSample } from '../fps';
+
+export { EcpQueryError };
 
 export interface EcpClientOptions {
   host: string;
@@ -35,7 +38,9 @@ function request(
         res.on('data', (chunk) => (data += chunk));
         res.on('end', () => {
           if (res.statusCode && res.statusCode >= 400) {
-            reject(new Error(`ECP ${method} ${urlPath} failed with status ${res.statusCode}: ${data}`));
+            reject(
+              new EcpQueryError(`ECP ${method} ${urlPath} failed with status ${res.statusCode}: ${data}`, res.statusCode),
+            );
             return;
           }
           resolve(data);

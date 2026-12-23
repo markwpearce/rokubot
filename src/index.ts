@@ -1,10 +1,12 @@
-export { resolveConfig } from './config';
-export type { RokuConfig, RokuPorts, ConfigOverrides } from './config';
-export { EcpClient } from './ecp/client';
+export { resolveConfig, resolveHostConfig } from './config';
+export type { RokuConfig, RokuHostConfig, RokuPorts, ConfigOverrides } from './config';
+export { EcpClient, EcpQueryError } from './ecp/client';
 export type { RokuApp } from './ecp/client';
 export { sideload } from './deploy/sideload';
 export type { SideloadInput, SideloadResult } from './deploy/sideload';
 export { captureScreenshot } from './commands/screenshot';
+export { runDoctor } from './commands/doctor';
+export type { DoctorReport, DoctorCheck, DoctorFeature } from './commands/doctor';
 export {
   parseR2d2Bitmaps,
   diffTextureReports,

@@ -1,6 +1,7 @@
 import type { CommandModule } from 'yargs';
 import * as fs from 'fs';
 import { EcpClient } from '../ecp/client';
+import { PerfAdvisor } from '../device';
 import { resolveConfig } from '../config';
 import { printResult, printError } from '../output';
 import type { GlobalArgs } from '../cli-types';
@@ -122,6 +123,7 @@ function sleep(ms: number): Promise<void> {
 }
 
 async function watchTextures(ecp: EcpClient, intervalSeconds: number, json: boolean): Promise<void> {
+  const advisor = new PerfAdvisor(ecp);
   let stopped = false;
   const stop = () => {
     stopped = true;
@@ -131,7 +133,7 @@ async function watchTextures(ecp: EcpClient, intervalSeconds: number, json: bool
   while (!stopped) {
     const time = new Date().toLocaleTimeString();
     try {
-      const report = await ecp.getTextureReport();
+      const report = await advisor.run(() => ecp.getTextureReport());
       if (json) {
         // One JSON object per line, so a script can read samples as they arrive.
         console.log(JSON.stringify({ timestamp: report.timestamp, textureMemory: report.textureMemory, bitmapCount: report.bitmapCount }));
@@ -168,7 +170,8 @@ export const texturesCommand: CommandModule<GlobalArgs, TexturesArgs> = {
               after = readSavedReport(argv.after);
             } else {
               const config = resolveConfig(argv);
-              after = await new EcpClient({ host: config.host, port: config.ecpPort }).getTextureReport();
+              const ecp = new EcpClient({ host: config.host, port: config.ecpPort });
+              after = await new PerfAdvisor(ecp).run(() => ecp.getTextureReport());
             }
             printResult(diffTextureReports(before, after), argv.json, renderTextureDiff);
           } catch (error) {
@@ -211,7 +214,7 @@ export const texturesCommand: CommandModule<GlobalArgs, TexturesArgs> = {
         return;
       }
 
-      const report = await ecp.getTextureReport();
+      const report = await new PerfAdvisor(ecp).run(() => ecp.getTextureReport());
       const result: TexturesResult = {
         report,
         failures: checkTextureAssertions(report.textureMemory, argv.assertMaxUsed, argv.assertMinFree),

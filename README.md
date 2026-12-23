@@ -88,10 +88,13 @@ If your device doesn't use the standard Roku ports (e.g. a simulator), override 
 | `--console-port` | `ROKU_CONSOLE_PORT` | `consolePort` | 8085 | `console`, `debugger-state`, `interactive` |
 | `--devcmd-port` | `ROKU_DEVCMD_PORT` | `devcmdPort` | 8080 | `devcmd` |
 
+Run `rokubot doctor` to check the setup. See [Checking the device](#checking-the-device).
+
 ## Commands
 
 | Command | What it does |
 | --- | --- |
+| `rokubot doctor` | Check that the device is reachable and set up for the debug and perf commands, and which perf features its Roku OS has. See [Checking the device](#checking-the-device) |
 | `rokubot info` | Device info: model, Roku OS version, friendly name |
 | `rokubot apps` | List installed apps/channels |
 | `rokubot active-app` | Which app is currently in the foreground |
@@ -207,6 +210,40 @@ const config = resolveConfig({ host: '192.168.1.50', password: 'abcd' });
 const ecp = new EcpClient({ host: config.host, port: config.ecpPort });
 console.log(await ecp.getActiveApp());
 ```
+
+## Checking the device
+
+`rokubot doctor` checks what the other commands rely on, and says how to fix what's wrong:
+
+```
+$ rokubot doctor
+Ultra - Roku OS 15.3.4 (192.168.1.50)
+
+ok    ECP (8060)
+ok    Developer mode
+FAIL  Control by mobile apps: limited
+      Enable Settings > System > Advanced system settings > Control by mobile apps
+ok    Dev web server (80)
+ok    Dev password
+ok    Debug console (8085)
+ok    Developer console (8080)
+
+Features on this OS
+yes   Graphics frame rate (12.0+)
+yes   Launch beacons (12.0+)
+yes   App object counts (13.0+)
+yes   Perfetto tracing (15.1+)
+yes   chanperf proc-stat (15.2+)
+```
+
+It changes nothing on the device: it reads ECP `query/device-info` and `query/apps`, logs in to the
+dev web server, and connects to each console without sending anything. `skip` means a check couldn't
+run because one it depends on failed. It exits with an error if any check fails, but not for a
+feature the OS is too old for. The feature list goes by OS version only, and includes features that
+don't have a `rokubot` command yet. It's the one device command that runs without a dev password,
+and reports it as a failed check.
+
+`perf`, `fps`, `textures` and `monitor` use the same checks to explain a failed query.
 
 ## Developer console commands
 

@@ -1,5 +1,6 @@
 import type { CommandModule } from 'yargs';
 import { EcpClient } from '../ecp/client';
+import { PerfAdvisor } from '../device';
 import { resolveConfig } from '../config';
 import { printResult, printError } from '../output';
 import type { GlobalArgs } from '../cli-types';
@@ -147,6 +148,7 @@ export const perfCommand: CommandModule<GlobalArgs, PerfArgs> = {
       validateSampling(argv.interval, argv.duration);
       const config = resolveConfig(argv);
       const ecp = new EcpClient({ host: config.host, port: config.ecpPort });
+      const advisor = new PerfAdvisor(ecp);
       const result: PerfResult = { failures: [] };
       let samples: ChanperfSample[];
 
@@ -154,14 +156,14 @@ export const perfCommand: CommandModule<GlobalArgs, PerfArgs> = {
         const collected = await collectSamples({
           intervalSeconds: argv.interval,
           durationSeconds: argv.duration,
-          query: () => ecp.getChanperf(argv.appId, argv.cpuWindow),
+          query: () => advisor.run(() => ecp.getChanperf(argv.appId, argv.cpuWindow)),
           onSample: (sample) => !argv.json && console.log(`${new Date().toLocaleTimeString()}  ${sampleLine(sample)}`),
           onError: (error) => !argv.json && printError(error, false),
         });
         samples = collected.samples;
         Object.assign(result, { samples, summary: summarizePerf(samples), errors: collected.errors });
       } else {
-        const sample = await ecp.getChanperf(argv.appId, argv.cpuWindow);
+        const sample = await advisor.run(() => ecp.getChanperf(argv.appId, argv.cpuWindow));
         samples = [sample];
         result.sample = sample;
       }

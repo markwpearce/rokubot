@@ -19,6 +19,7 @@ import { texturesCommand } from './commands/textures';
 import { perfCommand } from './commands/perf';
 import { fpsCommand } from './commands/fps';
 import { monitorCommand } from './commands/monitor';
+import { doctorCommand } from './commands/doctor';
 
 export function run(argv: string[] = hideBin(process.argv)): void {
   yargs(protectHelpWord(argv))
@@ -47,6 +48,7 @@ export function run(argv: string[] = hideBin(process.argv)): void {
       describe: 'Developer console port, used by devcmd (defaults to ROKU_DEVCMD_PORT, then 8080)',
     })
     .option('json', { type: 'boolean', default: false, describe: 'Print machine-readable JSON output' })
+    .command(doctorCommand)
     .command(infoCommand)
     .command(appsCommand)
     .command(activeAppCommand)
