@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `--package-port`, `--ecp-port` and `--console-port` options (also `ROKU_PACKAGE_PORT`,
   `ROKU_ECP_PORT`, `ROKU_CONSOLE_PORT`, or `rokubot.config.json`) for devices that don't use the
-  standard ports, e.g. simulators.
+  standard ports, e.g. simulators. The `skill init` template mentions them too.
 
 ## [0.5.0] - 2026-11-27
 

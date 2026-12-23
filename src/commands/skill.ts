@@ -16,6 +16,8 @@ Fill in each section below as you explore. Keep entries short and concrete.
 ## Setup
 - Device host: set via \`--host\`, \`ROKU_HOST\`, or \`.env\`
 - Dev password: set via \`--password\`, \`ROKU_PASSWORD\`, or \`.env\`
+- Ports, only if they aren't the standard ones (e.g. a simulator): set via \`--package-port\`/\`--ecp-port\`/\`--console-port\`,
+  \`ROKU_PACKAGE_PORT\`/\`ROKU_ECP_PORT\`/\`ROKU_CONSOLE_PORT\`, or \`.env\`: _fill in or delete_
 - How to launch it: \`rokubot launch <appId>\`
 
 ## Screens discovered
