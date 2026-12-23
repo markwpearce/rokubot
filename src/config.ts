@@ -2,17 +2,26 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as dotenv from 'dotenv';
 
-export interface RokuConfig {
+export interface RokuPorts {
+  /** Dev installer (sideload/screenshot) port; defaults to 80 */
+  packagePort?: number;
+  /** ECP port; defaults to 8060 */
+  ecpPort?: number;
+  /** Debug console port; defaults to 8085 */
+  consolePort?: number;
+}
+
+export interface RokuConfig extends RokuPorts {
   host: string;
   password: string;
 }
 
-export interface ConfigOverrides {
+export interface ConfigOverrides extends RokuPorts {
   host?: string;
   password?: string;
 }
 
-interface ConfigFileShape {
+interface ConfigFileShape extends RokuPorts {
   host?: string;
   password?: string;
 }
@@ -26,10 +35,30 @@ function readConfigFile(cwd: string): ConfigFileShape {
   return JSON.parse(raw) as ConfigFileShape;
 }
 
+function resolvePort(
+  name: string,
+  override: number | undefined,
+  envValue: string | undefined,
+  fileValue: unknown,
+): number | undefined {
+  // an empty env var (e.g. `ROKU_ECP_PORT=` in .env) or config file value counts as unset
+  const fromFile = typeof fileValue === 'string' ? fileValue.trim() || undefined : fileValue;
+  const value = override ?? (envValue?.trim() || undefined) ?? fromFile;
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  // the config file can hold any JSON type, and Number() would turn e.g. `true` into 1
+  const port = typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN;
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`Invalid ${name} port '${value}' - must be a whole number from 1 to 65535`);
+  }
+  return port;
+}
+
 /**
- * Resolution order: CLI flags > ROKU_HOST/ROKU_PASSWORD env vars > .env in cwd > rokubot.config.json in cwd.
+ * Resolution order: CLI flags > ROKU_* env vars > .env in cwd > rokubot.config.json in cwd.
  * dotenv.config() only sets vars that aren't already in process.env, so an already-exported
- * ROKU_HOST/ROKU_PASSWORD naturally wins over .env without extra bookkeeping here.
+ * var naturally wins over .env without extra bookkeeping here.
  */
 export function resolveConfig(overrides: ConfigOverrides = {}, cwd: string = process.cwd()): RokuConfig {
   dotenv.config({ path: path.join(cwd, '.env') });
@@ -47,5 +76,11 @@ export function resolveConfig(overrides: ConfigOverrides = {}, cwd: string = pro
     );
   }
 
-  return { host, password };
+  return {
+    host,
+    password,
+    packagePort: resolvePort('package', overrides.packagePort, process.env.ROKU_PACKAGE_PORT, fileConfig.packagePort),
+    ecpPort: resolvePort('ECP', overrides.ecpPort, process.env.ROKU_ECP_PORT, fileConfig.ecpPort),
+    consolePort: resolvePort('console', overrides.consolePort, process.env.ROKU_CONSOLE_PORT, fileConfig.consolePort),
+  };
 }

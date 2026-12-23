@@ -25,6 +25,7 @@ export async function captureScreenshot(
   const rokuDeploy = new RokuDeploy();
   const { filePath: screenshotPath } = await rokuDeploy.captureScreenshot({
     device: { host: config.host },
+    packagePort: config.packagePort,
     password: config.password,
     screenshotDir,
     out: true,
@@ -64,7 +65,7 @@ export const screenshotCommand: CommandModule<GlobalArgs, ScreenshotArgs> = {
       }),
   handler: async (argv) => {
     try {
-      const config = resolveConfig({ host: argv.host, password: argv.password });
+      const config = resolveConfig(argv);
       const screenshotPath = await captureScreenshot(config, argv.dir, argv.scale);
       printResult({ path: screenshotPath }, argv.json, (r) => r.path);
     } catch (error) {

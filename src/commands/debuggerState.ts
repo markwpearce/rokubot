@@ -11,8 +11,8 @@ export const debuggerStateCommand: CommandModule<GlobalArgs, GlobalArgs> = {
     'breakpoint), as opposed to just idle/unchanged - distinguishes the two without a manual console detour',
   handler: async (argv) => {
     try {
-      const config = resolveConfig({ host: argv.host, password: argv.password });
-      const pausedAtBreakpoint = await checkDebuggerState(config.host);
+      const config = resolveConfig(argv);
+      const pausedAtBreakpoint = await checkDebuggerState(config.host, config.consolePort);
       printResult({ pausedAtBreakpoint }, argv.json, (r) =>
         r.pausedAtBreakpoint
           ? 'Paused at a BrightScript Debugger prompt (crashed or hit a breakpoint)'

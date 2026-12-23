@@ -9,8 +9,8 @@ export const activeAppCommand: CommandModule<GlobalArgs, GlobalArgs> = {
   describe: 'Show which app/channel is currently in the foreground',
   handler: async (argv) => {
     try {
-      const config = resolveConfig({ host: argv.host, password: argv.password });
-      const ecp = new EcpClient({ host: config.host });
+      const config = resolveConfig(argv);
+      const ecp = new EcpClient({ host: config.host, port: config.ecpPort });
       const activeApp = await ecp.getActiveApp();
       printResult(activeApp ?? null, argv.json, (app) =>
         app ? `${app.id}${app.title ? ` (${app.title})` : ''}` : 'No active app (device may be on Home screensaver)',

@@ -145,8 +145,8 @@ export const perfCommand: CommandModule<GlobalArgs, PerfArgs> = {
   handler: async (argv) => {
     try {
       validateSampling(argv.interval, argv.duration);
-      const config = resolveConfig({ host: argv.host, password: argv.password });
-      const ecp = new EcpClient({ host: config.host });
+      const config = resolveConfig(argv);
+      const ecp = new EcpClient({ host: config.host, port: config.ecpPort });
       const result: PerfResult = { failures: [] };
       let samples: ChanperfSample[];
 

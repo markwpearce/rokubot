@@ -129,8 +129,8 @@ export const monitorCommand: CommandModule<GlobalArgs, MonitorArgs> = {
         throw new Error("--json and --csv can't be combined");
       }
       const keys = parseKeyScript(argv.keys ?? []).map(resolveKey);
-      const config = resolveConfig({ host: argv.host, password: argv.password });
-      const ecp = new EcpClient({ host: config.host });
+      const config = resolveConfig(argv);
+      const ecp = new EcpClient({ host: config.host, port: config.ecpPort });
       const rokuDeploy = new RokuDeploy();
 
       let step = 'start';
@@ -144,7 +144,7 @@ export const monitorCommand: CommandModule<GlobalArgs, MonitorArgs> = {
             return;
           }
           step = stepLabel(i, keys[i]!);
-          await rokuDeploy.keyPress({ device: { host: config.host }, key: keys[i]! });
+          await rokuDeploy.keyPress({ device: { host: config.host }, ecpPort: config.ecpPort, key: keys[i]! });
         }
         await sleep(argv.delay * 1000);
       };

@@ -1,5 +1,5 @@
 export { resolveConfig } from './config';
-export type { RokuConfig, ConfigOverrides } from './config';
+export type { RokuConfig, RokuPorts, ConfigOverrides } from './config';
 export { EcpClient } from './ecp/client';
 export type { RokuApp } from './ecp/client';
 export { sideload } from './deploy/sideload';

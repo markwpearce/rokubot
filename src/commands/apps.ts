@@ -9,8 +9,8 @@ export const appsCommand: CommandModule<GlobalArgs, GlobalArgs> = {
   describe: 'List the apps/channels installed on the device',
   handler: async (argv) => {
     try {
-      const config = resolveConfig({ host: argv.host, password: argv.password });
-      const ecp = new EcpClient({ host: config.host });
+      const config = resolveConfig(argv);
+      const ecp = new EcpClient({ host: config.host, port: config.ecpPort });
       const apps = await ecp.listApps();
       printResult(apps, argv.json, (list) =>
         list.length === 0 ? 'No apps found.' : list.map((app: any) => `${app.id}\t${app.title}`).join('\n'),

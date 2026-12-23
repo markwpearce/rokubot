@@ -9,9 +9,9 @@ export const infoCommand: CommandModule<GlobalArgs, GlobalArgs> = {
   describe: "Get the Roku device's info (model, OS version, display type, etc.)",
   handler: async (argv) => {
     try {
-      const config = resolveConfig({ host: argv.host, password: argv.password });
+      const config = resolveConfig(argv);
       const rokuDeploy = new RokuDeploy();
-      const deviceInfo = await rokuDeploy.getDeviceInfo({ device: { host: config.host }, enhance: true });
+      const deviceInfo = await rokuDeploy.getDeviceInfo({ device: { host: config.host }, ecpPort: config.ecpPort, enhance: true });
       printResult(
         deviceInfo,
         argv.json,

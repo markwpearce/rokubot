@@ -102,9 +102,9 @@ export function checkDebuggerState(
   });
 }
 
-function streamConsole(host: string): Promise<void> {
+function streamConsole(host: string, port?: number): Promise<void> {
   return new Promise((resolve, reject) => {
-    const socket = openConsoleSocket(host);
+    const socket = openConsoleSocket(host, port);
     socket.on('data', (chunk) => process.stdout.write(chunk));
     socket.on('error', reject);
     socket.on('close', () => resolve());
@@ -132,12 +132,12 @@ export const consoleCommand: CommandModule<GlobalArgs, ConsoleArgs> = {
       }),
   handler: async (argv) => {
     try {
-      const config = resolveConfig({ host: argv.host, password: argv.password });
+      const config = resolveConfig(argv);
       if (argv.send) {
-        const output = await sendAndCollect(config.host, argv.send, 500, argv.timeout);
+        const output = await sendAndCollect(config.host, argv.send, 500, argv.timeout, config.consolePort);
         printResult({ sent: argv.send, output }, argv.json, (r) => r.output);
       } else {
-        await streamConsole(config.host);
+        await streamConsole(config.host, config.consolePort);
       }
     } catch (error) {
       printError(error, argv.json);

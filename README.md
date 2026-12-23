@@ -79,6 +79,14 @@ whichever way's convenient:
 
 Precedence is flags > env vars > `.env` > `rokubot.config.json`.
 
+If your device doesn't use the standard Roku ports (e.g. a simulator), override them the same way:
+
+| Flag | Environment variable | `rokubot.config.json` | Default | Used for |
+| --- | --- | --- | --- | --- |
+| `--package-port` | `ROKU_PACKAGE_PORT` | `packagePort` | 80 | `sideload` and screenshots |
+| `--ecp-port` | `ROKU_ECP_PORT` | `ecpPort` | 8060 | Key presses, queries, launching |
+| `--console-port` | `ROKU_CONSOLE_PORT` | `consolePort` | 8085 | `console`, `debugger-state`, `interactive` |
+
 ## Commands
 
 | Command | What it does |
@@ -194,7 +202,7 @@ The same functions the CLI commands call are exported for use from Node/TypeScri
 import { resolveConfig, EcpClient, captureScreenshot } from 'rokubot';
 
 const config = resolveConfig({ host: '192.168.1.50', password: 'abcd' });
-const ecp = new EcpClient({ host: config.host });
+const ecp = new EcpClient({ host: config.host, port: config.ecpPort });
 console.log(await ecp.getActiveApp());
 ```
 
@@ -255,7 +263,7 @@ Memory is in decimal megabytes, the same as texture memory.
 
 - Depends on `roku-deploy` **v4**, currently a pre-release (`4.0.0-alpha.2`). Its API may still
   change before a stable v4 ships; this will be revisited when it does.
-- `rokubot console` uses a plain TCP socket against the telnet debug console (port 8085), the same
+- `rokubot console` uses a plain TCP socket against the telnet debug console (port 8085 by default), the same
   approach as manually `telnet`-ing in. It can send commands and read text back, but it doesn't
   give structured breakpoint/variable data the way the binary BrightScript Debug Protocol (and
   [`roku-debug`](https://github.com/rokucommunity/roku-debug), which wraps it for IDEs) does. If
