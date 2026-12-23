@@ -23,7 +23,7 @@ describe('skill init', () => {
     await vi.waitFor(() => expect(fs.existsSync(out)).toBe(true));
     const template = fs.readFileSync(out, 'utf8');
     expect(template).toContain('# My Channel');
-    for (const setting of ['host', 'password', 'package-port', 'ecp-port', 'console-port']) {
+    for (const setting of ['host', 'password', 'package-port', 'ecp-port', 'console-port', 'devcmd-port']) {
       expect(template).toContain(`\`--${setting}\``);
       expect(template).toContain(`\`ROKU_${setting.toUpperCase().replace('-', '_')}\``);
     }

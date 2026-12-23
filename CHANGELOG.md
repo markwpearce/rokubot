@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `rokubot devcmd <cmd..>` command to send a command to the developer console on port 8080 (e.g.
+  `sgnodes all`, `loaded_textures`) and return its output, with `--devcmd-port`
+  (`ROKU_DEVCMD_PORT`, or `devcmdPort` in `rokubot.config.json`) to change the port.
 - `--package-port`, `--ecp-port` and `--console-port` options (also `ROKU_PACKAGE_PORT`,
   `ROKU_ECP_PORT`, `ROKU_CONSOLE_PORT`, or `rokubot.config.json`) for devices that don't use the
   standard ports, e.g. simulators. The `skill init` template mentions them too.
