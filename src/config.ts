@@ -9,6 +9,8 @@ export interface RokuPorts {
   ecpPort?: number;
   /** Debug console port; defaults to 8085 */
   consolePort?: number;
+  /** Developer console (`devcmd`) port; defaults to 8080 */
+  devcmdPort?: number;
 }
 
 export interface RokuConfig extends RokuPorts {
@@ -82,5 +84,6 @@ export function resolveConfig(overrides: ConfigOverrides = {}, cwd: string = pro
     packagePort: resolvePort('package', overrides.packagePort, process.env.ROKU_PACKAGE_PORT, fileConfig.packagePort),
     ecpPort: resolvePort('ECP', overrides.ecpPort, process.env.ROKU_ECP_PORT, fileConfig.ecpPort),
     consolePort: resolvePort('console', overrides.consolePort, process.env.ROKU_CONSOLE_PORT, fileConfig.consolePort),
+    devcmdPort: resolvePort('devcmd', overrides.devcmdPort, process.env.ROKU_DEVCMD_PORT, fileConfig.devcmdPort),
   };
 }

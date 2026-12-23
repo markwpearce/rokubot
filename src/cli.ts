@@ -9,6 +9,7 @@ import { pressCommand } from './commands/press';
 import { textCommand } from './commands/text';
 import { screenshotCommand } from './commands/screenshot';
 import { consoleCommand } from './commands/console';
+import { devcmdCommand } from './commands/devcmd';
 import { debuggerStateCommand } from './commands/debuggerState';
 import { interactiveCommand } from './commands/interactive';
 import { sideloadCommand } from './commands/sideload';
@@ -40,6 +41,11 @@ export function run(argv: string[] = hideBin(process.argv)): void {
       requiresArg: true,
       describe: 'Debug console port (defaults to ROKU_CONSOLE_PORT, then 8085)',
     })
+    .option('devcmd-port', {
+      type: 'number',
+      requiresArg: true,
+      describe: 'Developer console port, used by devcmd (defaults to ROKU_DEVCMD_PORT, then 8080)',
+    })
     .option('json', { type: 'boolean', default: false, describe: 'Print machine-readable JSON output' })
     .command(infoCommand)
     .command(appsCommand)
@@ -49,6 +55,7 @@ export function run(argv: string[] = hideBin(process.argv)): void {
     .command(textCommand)
     .command(screenshotCommand)
     .command(consoleCommand)
+    .command(devcmdCommand)
     .command(debuggerStateCommand)
     .command(interactiveCommand)
     .command(sideloadCommand)

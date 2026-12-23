@@ -15,6 +15,7 @@ describe('resolveConfig', () => {
     delete process.env.ROKU_PACKAGE_PORT;
     delete process.env.ROKU_ECP_PORT;
     delete process.env.ROKU_CONSOLE_PORT;
+    delete process.env.ROKU_DEVCMD_PORT;
   });
 
   afterEach(() => {
@@ -57,21 +58,23 @@ describe('resolveConfig', () => {
 
     it('are undefined when not configured', () => {
       const config = resolveConfig(device, cwd);
-      expect([config.packagePort, config.ecpPort, config.consolePort]).toEqual([undefined, undefined, undefined]);
+      expect([config.packagePort, config.ecpPort, config.consolePort, config.devcmdPort]).toEqual(Array(4).fill(undefined));
     });
 
     it('resolve flags > env vars > config file', () => {
       fs.writeFileSync(
         path.join(cwd, 'rokubot.config.json'),
-        JSON.stringify({ packagePort: 1001, ecpPort: 1002, consolePort: 1003 }),
+        JSON.stringify({ packagePort: 1001, ecpPort: 1002, consolePort: 1003, devcmdPort: 1004 }),
       );
       process.env.ROKU_PACKAGE_PORT = '2001';
       process.env.ROKU_ECP_PORT = '2002';
+      process.env.ROKU_DEVCMD_PORT = '2004';
       expect(resolveConfig({ ...device, packagePort: 3001 }, cwd)).toEqual({
         ...device,
         packagePort: 3001,
         ecpPort: 2002,
         consolePort: 1003,
+        devcmdPort: 2004,
       });
     });
 

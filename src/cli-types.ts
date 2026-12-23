@@ -4,5 +4,6 @@ export interface GlobalArgs {
   packagePort?: number;
   ecpPort?: number;
   consolePort?: number;
+  devcmdPort?: number;
   json: boolean;
 }

@@ -86,6 +86,7 @@ If your device doesn't use the standard Roku ports (e.g. a simulator), override 
 | `--package-port` | `ROKU_PACKAGE_PORT` | `packagePort` | 80 | `sideload` and screenshots |
 | `--ecp-port` | `ROKU_ECP_PORT` | `ecpPort` | 8060 | Key presses, queries, launching |
 | `--console-port` | `ROKU_CONSOLE_PORT` | `consolePort` | 8085 | `console`, `debugger-state`, `interactive` |
+| `--devcmd-port` | `ROKU_DEVCMD_PORT` | `devcmdPort` | 8080 | `devcmd` |
 
 ## Commands
 
@@ -99,6 +100,7 @@ If your device doesn't use the standard Roku ports (e.g. a simulator), override 
 | `rokubot text <text>` `--screenshot` `--scale <factor>` | Type literal text, e.g. into a search box |
 | `rokubot screenshot` `--dir <path>` `--scale <factor>` | Capture a screenshot (requires a sideloaded/dev channel to be in the foreground - Roku's screenshot API doesn't work from Home). `--scale 0.5` produces a smaller output file - see [Known limitations](#known-limitations) for the speed tradeoff |
 | `rokubot console` `--send "<cmd>"` `--timeout <ms>` | Stream the debug console, or send one command and get its response back |
+| `rokubot devcmd <cmd..>` `--timeout <ms>` | Send one command to the developer console on port 8080 and get its output back. See [Developer console commands](#developer-console-commands) |
 | `rokubot debugger-state` | Check whether the app is currently paused at a BrightScript Micro Debugger prompt (crashed or hit a breakpoint) vs. just idle - a frozen screenshot alone can't tell you which |
 | `rokubot interactive` | Drive the device live from your keyboard while the debug console streams in the background - see [key mapping](#rokubot-interactive-key-mapping) below |
 | `rokubot sideload <projectDirOrZip>` `--deleteDevChannel` | Stage+zip+sideload a Roku project, or sideload an existing `.zip` |
@@ -205,6 +207,37 @@ const config = resolveConfig({ host: '192.168.1.50', password: 'abcd' });
 const ecp = new EcpClient({ host: config.host, port: config.ecpPort });
 console.log(await ecp.getActiveApp());
 ```
+
+## Developer console commands
+
+Port 8080 is a separate console from the BrightScript one on 8085, with its own commands.
+`rokubot devcmd` sends one and returns as soon as the console prompts again:
+
+```bash
+rokubot devcmd help                 # every command the device supports
+rokubot devcmd sgnodes all          # every SceneGraph node in the running dev app
+rokubot devcmd loaded_textures      # SceneGraph textures in the running dev app
+rokubot devcmd "chanperf -r 0"      # quote commands that have their own flags
+```
+
+| Command | What it shows |
+| --- | --- |
+| `sgnodes all\|roots\|counts\|<node-id>` | SceneGraph nodes |
+| `sgperf start\|report\|stop\|clear` | SceneGraph node operation metrics |
+| `loaded_textures` | SceneGraph textures |
+| `r2d2_bitmaps` | Bitmaps in texture memory (`rokubot textures` reports these in a structured form) |
+| `free` | System memory |
+| `plugins` | Installed apps |
+
+This list is from a Roku Ultra on Roku OS 16.0; `help` shows what your device has. `sgnodes` needs
+a running dev app, and `loaded_textures` needs one that's showing a SceneGraph screen.
+
+- If the prompt doesn't come back within `--timeout` (10 seconds by default), you get what arrived
+  so far with a warning, and `"complete": false` in `--json`.
+- Each call is one connection and one reply. Repeating reports like `chanperf -r 1` keep running on
+  the device after `devcmd` returns, and `devcmd` won't show them. Stop them with `chanperf -r 0`.
+- Commands are sent as they are, with no confirmation. `genkey` replaces the device's developer key,
+  `remove_plugin` removes an app from the device and account, and `clear_launch_caches` clears caches.
 
 ## Texture memory
 
